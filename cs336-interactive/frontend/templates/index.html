@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="hero">
+    <h1>CS336: Language Modeling from Scratch</h1>
+    <p class="subtitle">Interactive Web Version • Spring 2025</p>
+</div>
+
+<section class="section">
+    <h2>Course Overview</h2>
+    <p>
+        This interactive web version of Stanford's CS336 allows you to work through lectures and assignments
+        with live Python code execution. Each page runs in its own IPython session, so you can experiment
+        with the code and see results immediately.
+    </p>
+    <p>
+        The course covers building language models from scratch, including data collection and cleaning,
+        transformer model construction, model training, and evaluation.
+    </p>
+</section>
+
+<section class="section">
+    <h2>Lectures</h2>
+    <div class="card-grid">
+        {% for lecture in lectures %}
+        <div class="card">
+            <h3>Lecture {{ lecture.num }}: {{ lecture.title }}</h3>
+            {% if lecture.file %}
+            <p class="badge badge-interactive">Interactive Python</p>
+            {% else %}
+            <p class="badge badge-pdf">PDF Only</p>
+            {% endif %}
+            <a href="/lecture/{{ lecture.num }}" class="btn btn-primary">View Lecture</a>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="section">
+    <h2>Assignments</h2>
+    <div class="card-grid">
+        {% for assignment in assignments %}
+        <div class="card">
+            <h3>Assignment {{ assignment.num }}: {{ assignment.title }}</h3>
+            <p class="badge badge-assignment">Editable Code</p>
+            <p>Your progress is automatically saved.</p>
+            <a href="/assignment/{{ assignment.num }}" class="btn btn-primary">Work on Assignment</a>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="section">
+    <h2>Features</h2>
+    <ul>
+        <li><strong>Interactive Code Execution:</strong> Run Python code directly in your browser with a persistent IPython session</li>
+        <li><strong>Live Feedback:</strong> See output and errors immediately</li>
+        <li><strong>Assignment Progress:</strong> Your code changes are automatically saved</li>
+        <li><strong>Lecture Content:</strong> All lecture materials with inline code examples</li>
+    </ul>
+</section>
+{% endblock %}

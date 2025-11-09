@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CS336: Language Modeling from Scratch{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/monokai.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/python/python.min.js"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="navbar-brand">CS336: Language Modeling from Scratch</a>
+            <div class="navbar-menu">
+                <a href="/" class="navbar-item">Home</a>
+                <div class="navbar-dropdown">
+                    <span class="navbar-item">Lectures ▾</span>
+                    <div class="dropdown-content">
+                        <a href="/lecture/1">Lecture 1: Tokenization</a>
+                        <a href="/lecture/2">Lecture 2: PyTorch & Resource Accounting</a>
+                        <a href="/lecture/6">Lecture 6: Kernels & Triton</a>
+                        <a href="/lecture/8">Lecture 8: Parallelism</a>
+                        <a href="/lecture/10">Lecture 10: Inference</a>
+                        <a href="/lecture/12">Lecture 12: Evaluation</a>
+                        <a href="/lecture/13">Lecture 13: Data I</a>
+                        <a href="/lecture/14">Lecture 14: Data II</a>
+                        <a href="/lecture/17">Lecture 17: Alignment - RL II</a>
+                    </div>
+                </div>
+                <div class="navbar-dropdown">
+                    <span class="navbar-item">Assignments ▾</span>
+                    <div class="dropdown-content">
+                        <a href="/assignment/1">Assignment 1: Basics</a>
+                        <a href="/assignment/2">Assignment 2: Systems</a>
+                        <a href="/assignment/3">Assignment 3: Scaling</a>
+                        <a href="/assignment/4">Assignment 4: Data</a>
+                        <a href="/assignment/5">Assignment 5: Alignment & RL</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>CS336 Interactive • Spring 2025 • Stanford University</p>
+            <p>Original course materials from <a href="https://stanford-cs336.github.io/spring2025/">stanford-cs336.github.io</a></p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

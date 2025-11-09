@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Assignment {{ assignment_num }}: {{ assignment_title }} - CS336{% endblock %}
+
+{% block content %}
+<div class="assignment-header">
+    <h1>Assignment {{ assignment_num }}: {{ assignment_title }}</h1>
+    <p class="session-info">Session ID: <code>{{ session_id }}</code></p>
+    <div class="save-status">
+        <span id="save-status">Saved</span>
+    </div>
+</div>
+
+<div class="assignment-content">
+    <div class="assignment-instructions">
+        <h2>Assignment Files</h2>
+        <p>Edit the code below and run it to test your implementation. Your changes are automatically saved.</p>
+    </div>
+
+    <div class="file-tabs">
+        {% for filename in files.keys() %}
+        <button class="file-tab {% if loop.first %}active{% endif %}"
+                onclick="switchFile('{{ filename }}')">
+            {{ filename }}
+        </button>
+        {% endfor %}
+    </div>
+
+    {% for filename, code in files.items() %}
+    <div class="file-editor" id="file-{{ filename }}"
+         {% if not loop.first %}style="display: none;"{% endif %}>
+        <div class="code-editor-wrapper">
+            <textarea class="code-editor" data-filename="{{ filename }}">{{ code }}</textarea>
+        </div>
+        <div class="code-actions">
+            <button class="btn btn-run" onclick="runCurrentFile()">Run {{ filename }}</button>
+            <button class="btn btn-save" onclick="saveAssignment()">Save All</button>
+        </div>
+        <div class="code-output" style="display: none;">
+            <h4>Output:</h4>
+            <pre class="output-content"></pre>
+            <pre class="error-content" style="display: none;"></pre>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+    const SESSION_ID = '{{ session_id }}';
+    const ASSIGNMENT_NUM = {{ assignment_num }};
+    let editors = {};
+    let currentFile = '';
+    let autoSaveTimer = null;
+
+    // Initialize CodeMirror for all file editors
+    document.addEventListener('DOMContentLoaded', function() {
+        const textareas = document.querySelectorAll('.code-editor');
+        textareas.forEach(textarea => {
+            const filename = textarea.getAttribute('data-filename');
+            const cm = CodeMirror.fromTextArea(textarea, {
+                mode: 'python',
+                theme: 'monokai',
+                lineNumbers: true,
+                indentUnit: 4,
+                indentWithTabs: false,
+                lineWrapping: true
+            });
+            editors[filename] = cm;
+
+            // Set up auto-save on change
+            cm.on('change', function() {
+                updateSaveStatus('Unsaved changes...');
+                clearTimeout(autoSaveTimer);
+                autoSaveTimer = setTimeout(saveAssignment, 2000);
+            });
+        });
+
+        // Set current file to first file
+        const firstFile = Object.keys(editors)[0];
+        if (firstFile) {
+            currentFile = firstFile;
+        }
+    });
+
+    function switchFile(filename) {
+        // Hide all file editors
+        document.querySelectorAll('.file-editor').forEach(el => {
+            el.style.display = 'none';
+        });
+
+        // Show selected file
+        document.getElementById('file-' + filename).style.display = 'block';
+        currentFile = filename;
+
+        // Update active tab
+        document.querySelectorAll('.file-tab').forEach(tab => {
+            tab.classList.remove('active');
+        });
+        event.target.classList.add('active');
+
+        // Refresh CodeMirror
+        editors[filename].refresh();
+    }
+
+    function runCurrentFile() {
+        if (!currentFile || !editors[currentFile]) return;
+
+        const code = editors[currentFile].getValue();
+        const container = document.getElementById('file-' + currentFile);
+        const outputDiv = container.querySelector('.code-output');
+        const outputContent = container.querySelector('.output-content');
+        const errorContent = container.querySelector('.error-content');
+
+        outputDiv.style.display = 'block';
+        outputContent.textContent = 'Running...';
+        errorContent.style.display = 'none';
+
+        fetch('/api/execute', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                code: code,
+                session_id: SESSION_ID
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'ok') {
+                outputContent.textContent = data.output || '(no output)';
+                errorContent.style.display = 'none';
+            } else {
+                outputContent.textContent = data.output || '';
+                if (data.error) {
+                    errorContent.textContent = data.error;
+                    errorContent.style.display = 'block';
+                }
+            }
+        })
+        .catch(error => {
+            errorContent.textContent = 'Error: ' + error.message;
+            errorContent.style.display = 'block';
+        });
+    }
+
+    function saveAssignment() {
+        const files = {};
+        for (const [filename, editor] of Object.entries(editors)) {
+            files[filename] = editor.getValue();
+        }
+
+        updateSaveStatus('Saving...');
+
+        fetch('/api/save_assignment', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                assignment_num: ASSIGNMENT_NUM,
+                files: files
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                updateSaveStatus('Saved');
+            } else {
+                updateSaveStatus('Error saving');
+            }
+        })
+        .catch(error => {
+            updateSaveStatus('Error: ' + error.message);
+        });
+    }
+
+    function updateSaveStatus(status) {
+        document.getElementById('save-status').textContent = status;
+    }
+
+    // Clean up kernel session when leaving the page
+    window.addEventListener('beforeunload', function() {
+        // Save before leaving
+        saveAssignment();
+
+        fetch('/api/close_session', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({session_id: SESSION_ID}),
+            keepalive: true
+        });
+    });
+</script>
+{% endblock %}

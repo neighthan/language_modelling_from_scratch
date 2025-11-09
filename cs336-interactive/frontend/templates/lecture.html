@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Lecture {{ lecture_num }}: {{ lecture_title }} - CS336{% endblock %}
+
+{% block content %}
+<div class="lecture-header">
+    <h1>Lecture {{ lecture_num }}: {{ lecture_title }}</h1>
+    <p class="session-info">Session ID: <code>{{ session_id }}</code></p>
+</div>
+
+<div class="lecture-content">
+    {% for item in content %}
+        {% if item.type == 'text' %}
+            <div class="content-text">
+                {{ item.content | safe }}
+            </div>
+        {% elif item.type == 'image' %}
+            <div class="content-image">
+                <img src="{{ item.src }}" {% if item.width %}style="width: {{ item.width }}px; max-width: 100%;"{% endif %} alt="Lecture image">
+            </div>
+        {% elif item.type == 'link' %}
+            <div class="content-link">
+                <a href="{{ item.url }}" target="_blank">{{ item.title }}</a>
+            </div>
+        {% elif item.type == 'code' %}
+            <div class="code-block-container">
+                <div class="code-editor-wrapper">
+                    <textarea class="code-editor">{{ item.content }}</textarea>
+                </div>
+                <div class="code-actions">
+                    <button class="btn btn-run" onclick="runCode(this)">Run</button>
+                    <button class="btn btn-reset" onclick="resetCode(this)">Reset</button>
+                </div>
+                <div class="code-output" style="display: none;">
+                    <h4>Output:</h4>
+                    <pre class="output-content"></pre>
+                    <pre class="error-content" style="display: none;"></pre>
+                </div>
+            </div>
+        {% endif %}
+    {% endfor %}
+
+    {% if code_blocks %}
+        <section class="interactive-section">
+            <h2>Interactive Code Examples</h2>
+            {% for block in code_blocks %}
+            <div class="code-block-container">
+                <h3>{{ block.description }}</h3>
+                <div class="code-editor-wrapper">
+                    <textarea class="code-editor">{{ block.code }}</textarea>
+                </div>
+                <div class="code-actions">
+                    <button class="btn btn-run" onclick="runCode(this)">Run</button>
+                    <button class="btn btn-reset" onclick="resetCode(this)" data-original="{{ block.code }}">Reset</button>
+                </div>
+                <div class="code-output" style="display: none;">
+                    <h4>Output:</h4>
+                    <pre class="output-content"></pre>
+                    <pre class="error-content" style="display: none;"></pre>
+                </div>
+            </div>
+            {% endfor %}
+        </section>
+    {% endif %}
+</div>
+
+<script>
+    const SESSION_ID = '{{ session_id }}';
+
+    // Initialize CodeMirror for all code editors
+    document.addEventListener('DOMContentLoaded', function() {
+        const editors = document.querySelectorAll('.code-editor');
+        editors.forEach(textarea => {
+            const cm = CodeMirror.fromTextArea(textarea, {
+                mode: 'python',
+                theme: 'monokai',
+                lineNumbers: true,
+                indentUnit: 4,
+                indentWithTabs: false,
+                lineWrapping: true
+            });
+            textarea.codeMirror = cm;
+        });
+    });
+
+    // Clean up kernel session when leaving the page
+    window.addEventListener('beforeunload', function() {
+        fetch('/api/close_session', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({session_id: SESSION_ID}),
+            keepalive: true
+        });
+    });
+</script>
+{% endblock %}
